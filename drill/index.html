@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Python 手のひら練習帳</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 片手で使う縦1列のドリル帳。上に今日の状態、下に固定タブ。コードは昼も夜も暗い黒板に載せる */
+:root {
+  --bg: #eef1f5;
+  --surface: #ffffff;
+  --ink: #18212c;
+  --muted: #5a6574;
+  --line: #d9dee6;
+  --accent: #2a55c9;
+  --accent-ink: #ffffff;
+  --accent-soft: #e3eafb;
+  --good: #17805a;
+  --good-soft: #def3ea;
+  --bad: #b8392f;
+  --bad-soft: #f8e3e0;
+  --warn: #9a6a00;
+  --board: #121a24;
+  --board-ink: #e6edf5;
+  --board-dim: #6f7f92;
+  --board-line: #223040;
+  --hl-key: #ff9e64;
+  --hl-str: #9ece6a;
+  --hl-num: #e0af68;
+  --hl-com: #6f7f92;
+  --hl-fn: #7dcfff;
+  --pick: #2b3d55;
+  --font-body: "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1218; --surface: #161e28; --ink: #e5ebf2; --muted: #93a0b0; --line: #2a3542;
+    --accent: #7c9cff; --accent-ink: #0d1218; --accent-soft: #1f2a44;
+    --good: #4fc492; --good-soft: #13322a; --bad: #f08a7e; --bad-soft: #3a1f1d; --warn: #e3b341;
+    --board: #0a0f15; --board-ink: #e6edf5; --board-dim: #6f7f92; --board-line: #1d2836; --pick: #24364d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1218; --surface: #161e28; --ink: #e5ebf2; --muted: #93a0b0; --line: #2a3542;
+  --accent: #7c9cff; --accent-ink: #0d1218; --accent-soft: #1f2a44;
+  --good: #4fc492; --good-soft: #13322a; --bad: #f08a7e; --bad-soft: #3a1f1d; --warn: #e3b341;
+  --board: #0a0f15; --board-ink: #e6edf5; --board-dim: #6f7f92; --board-line: #1d2836; --pick: #24364d;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.7; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line);
+  padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.top-in { max-width: 640px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { font-weight: 700; font-size: 1.02rem; letter-spacing: .02em; display: flex; align-items: baseline; gap: 6px; }
+.brand .prompt { font-family: var(--font-code); color: var(--accent); font-weight: 600; }
+.rt { font-size: .76rem; color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.rt i { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); display: inline-block; }
+.rt[data-s="ok"] i { background: var(--good); }
+.rt[data-s="ng"] i { background: var(--bad); }
+
+main { max-width: 640px; margin: 0 auto; padding-block: 18px calc(96px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 16px; }
+main > * { min-width: 0; }
+
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.tabs-in { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); }
+.tab { border: 0; background: none; padding: 10px 4px 12px; font-size: .8rem; color: var(--muted); display: grid; justify-items: center; gap: 2px; cursor: pointer; }
+.tab b { font-family: var(--font-code); font-size: 1rem; font-weight: 600; }
+.tab[aria-current="page"] { color: var(--accent); }
+
+h1, h2, h3 { margin: 0; line-height: 1.35; text-wrap: balance; }
+h1 { font-size: 1.35rem; }
+h2 { font-size: 1.1rem; }
+h3 { font-size: .95rem; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: .84rem; }
+.label { font-size: .74rem; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 12px; }
+.today-num { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.today-num strong { font-family: var(--font-code); font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: grid; gap: 0; }
+.stat b { font-family: var(--font-code); font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 11px 16px; font-weight: 700; cursor: pointer; min-height: 46px; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.wide { width: 100%; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.row > .btn { flex: 1 1 auto; }
+
+.topics { display: grid; gap: 8px; }
+.topic { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; font-size: .9rem; }
+.bar { grid-column: 1 / -1; height: 6px; background: var(--accent-soft); border-radius: 3px; overflow: hidden; display: flex; }
+.bar span { display: block; height: 100%; }
+.bar .m { background: var(--good); }
+.bar .l { background: var(--accent); opacity: .55; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .78rem; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+
+/* 問題 */
+.qhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.chip { font-size: .74rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.chip.kind-bug { background: var(--bad-soft); color: var(--bad); }
+.chip.kind-edit { background: var(--good-soft); color: var(--good); }
+.chip.plain { background: transparent; border: 1px solid var(--line); color: var(--muted); font-weight: 400; }
+.progress { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.progress span { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+.prompt-text { white-space: pre-wrap; font-weight: 700; }
+.file-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .84rem; }
+.file-row input { font-size: .84rem; max-width: 100%; }
+
+.board { background: var(--board); color: var(--board-ink); border-radius: var(--r); font-family: var(--font-code); font-size: .86rem; line-height: 1.65;
+  overflow-x: auto; padding: 10px 0; }
+.ln { display: grid; grid-template-columns: 2.6em max-content; padding-right: 14px; min-height: 1.65em; }
+.ln .no { color: var(--board-dim); text-align: right; padding-right: 12px; user-select: none; font-variant-numeric: tabular-nums; }
+.ln .src { white-space: pre; }
+.board.pickable .ln { cursor: pointer; }
+.board .ln.sel { background: var(--pick); box-shadow: inset 3px 0 0 var(--accent); }
+.board .ln.hit { background: color-mix(in srgb, var(--good) 28%, transparent); }
+.board .ln.miss { background: color-mix(in srgb, var(--bad) 30%, transparent); }
+.board .ln.chg { box-shadow: inset 3px 0 0 var(--hl-str); }
+.k { color: var(--hl-key); } .s { color: var(--hl-str); } .n { color: var(--hl-num); } .c { color: var(--hl-com); font-style: italic; } .f { color: var(--hl-fn); }
+
+.choices { display: grid; gap: 8px; }
+.choice { text-align: left; border: 1.5px solid var(--line); background: var(--surface); border-radius: 8px; padding: 10px 12px; cursor: pointer;
+  font-family: var(--font-code); font-size: .88rem; white-space: pre-wrap; display: grid; grid-template-columns: 1.6em minmax(0, 1fr); gap: 6px; }
+.choice .mark { font-family: var(--font-body); color: var(--muted); font-weight: 700; }
+.choice.right { border-color: var(--good); background: var(--good-soft); }
+.choice.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.choice:disabled { cursor: default; color: inherit; }
+
+.out { background: var(--board); color: var(--board-ink); border-radius: var(--r); font-family: var(--font-code); font-size: .85rem; padding: 10px 14px; white-space: pre; overflow-x: auto; }
+.out .imgs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; white-space: normal; }
+.out figure { margin: 0; display: grid; gap: 2px; }
+.out figcaption { color: var(--board-dim); font-size: .72rem; }
+.out canvas { max-width: 100%; height: auto; image-rendering: pixelated; border: 1px solid var(--board-line); background: #000; }
+.out .hd { color: var(--board-dim); font-size: .72rem; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.out .err { color: #ff8f84; }
+.out.expect { background: transparent; color: var(--ink); border: 1px dashed var(--line); }
+.out.expect .hd { color: var(--muted); }
+
+.verdict { border-radius: var(--r); padding: 12px 14px; display: grid; gap: 6px; }
+.verdict.ok { background: var(--good-soft); }
+.verdict.ng { background: var(--bad-soft); }
+.verdict h3 { font-size: 1.02rem; }
+.verdict.ok h3 { color: var(--good); }
+.verdict.ng h3 { color: var(--bad); }
+.verdict .next { font-size: .8rem; color: var(--muted); }
+
+/* エディタ */
+.editor { display: grid; gap: 0; border-radius: var(--r); overflow: hidden; border: 1px solid var(--board-line); }
+.editor textarea { width: 100%; min-height: 220px; resize: vertical; border: 0; background: var(--board); color: var(--board-ink); font-family: var(--font-code);
+  font-size: 16px; line-height: 1.6; padding: 12px 14px; tab-size: 4; white-space: pre; overflow-x: auto; }
+.editor textarea:focus { outline: none; }
+.keys { display: flex; gap: 6px; overflow-x: auto; padding: 8px; background: var(--board); border-top: 1px solid var(--board-line); scrollbar-width: none; }
+.keys button { flex: 0 0 auto; min-width: 40px; height: 38px; border-radius: 6px; border: 1px solid var(--board-line); background: #1b2633; color: var(--board-ink);
+  font-family: var(--font-code); font-size: .95rem; cursor: pointer; padding: 0 10px; }
+.keys button.wide { font-family: var(--font-body); font-size: .78rem; }
+
+.ask { display: grid; gap: 8px; border-top: 1px dashed var(--line); padding-top: 12px; }
+.ask textarea { width: 100%; min-height: 64px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; padding: 8px 10px; resize: vertical; }
+.qa { display: grid; gap: 8px; }
+.qa .me { justify-self: end; background: var(--accent-soft); border-radius: 10px 10px 2px 10px; padding: 6px 10px; max-width: 90%; white-space: pre-wrap; }
+.qa .ai { white-space: pre-wrap; font-size: .94rem; }
+.qa .ai pre { background: var(--board); color: var(--board-ink); padding: 8px 12px; border-radius: 8px; overflow-x: auto; font-family: var(--font-code); font-size: .84rem; margin: 6px 0; white-space: pre; }
+
+.list { display: grid; gap: 6px; }
+.item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; text-align: left; border: 1px solid var(--line); background: var(--surface);
+  border-radius: 8px; padding: 10px 12px; cursor: pointer; }
+.item .t { font-weight: 700; font-size: .92rem; }
+.item .sub { grid-column: 1; font-size: .78rem; color: var(--muted); }
+.item .st { grid-row: 1 / span 2; grid-column: 2; }
+.st { font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.st.learn { color: var(--accent); border-color: var(--accent); }
+.st.done { color: var(--good); border-color: var(--good); }
+.st.due { color: var(--bad); border-color: var(--bad); }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; font-size: .82rem; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+.notice { font-size: .86rem; border-left: 3px solid var(--warn); padding: 6px 10px; background: var(--surface); border-radius: 0 6px 6px 0; }
+.empty { text-align: center; padding: 28px 16px; color: var(--muted); }
+details summary { cursor: pointer; color: var(--accent); font-weight: 700; font-size: .9rem; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><span class="prompt">&gt;&gt;&gt;</span><span>手のひら練習帳</span></div>
+    <div class="rt" id="rt" data-s="wait"><i></i><span id="rt-text">Python を準備中</span></div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="panel">
+    <p class="label">今日の練習</p>
+    <p class="muted">問題を読み込んでいます。出力の予想・バグ探し・書き換えて実行の3種類の問題が並びます。</p>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="画面の切り替え">
+  <div class="tabs-in">
+    <button type="button" class="tab" data-view="today" aria-current="page"><b>&gt;&gt;&gt;</b>今日</button>
+    <button type="button" class="tab" data-view="list"><b>[ ]</b>問題一覧</button>
+    <button type="button" class="tab" data-view="free"><b>{ }</b>自由に書く</button>
+  </div>
+</nav>
+
+<script>
+"use strict";
+// ---------- 設定 ----------
+const NEW_PER_DAY = 5;                    // 1日に出す新しい問題の数
+const INTERVALS = [1, 1, 3, 7, 16, 35];   // 段階ごとの次回までの日数（0 = 間違えた直後）
+const MASTERED = 4;                       // この段階以上で「覚えた」
+const RUN_TIMEOUT = 8000;
+const GROUPS = ["基礎", "numpy", "pandas", "OpenCV"];
+const DAY = 86400000;
+const KIND = { predict: "出力を予想", bug: "バグ探し", edit: "書いて実行" };
+
+const S = { problems: [], byId: {}, progress: {}, view: "today", session: null, listGroup: "all", listKind: "all",
+  newGroup: "all", loaded: false, loadFailed: false };
+
+// ---------- 小さな道具 ----------
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "text") el.textContent = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+const $main = document.getElementById("main");
+const ls = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+function dueLabel(t) {
+  const days = Math.round((new Date(t).setHours(0, 0, 0, 0) - startOfToday()) / DAY);
+  if (days <= 0) return "今日";
+  if (days === 1) return "明日";
+  return days + "日後";
+}
+function normOut(s) { return String(s || "").replace(/\r/g, "").split("\n").map((l) => l.replace(/\s+$/, "")).join("\n").replace(/\n+$/, ""); }
+function shuffleSeeded(arr, seed) {
+  const a = arr.slice(); let x = 0;
+  for (const ch of seed) x = (x * 31 + ch.charCodeAt(0)) >>> 0;
+  for (let i = a.length - 1; i > 0; i--) { x = (x * 1103515245 + 12345) >>> 0; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// ---------- Python のハイライト ----------
+const KW = /^(def|return|if|elif|else|for|while|in|not|and|or|is|None|True|False|import|from|as|try|except|finally|raise|class|lambda|pass|break|continue|global|nonlocal|with|yield|del|assert)$/;
+const FN = /^(print|len|range|sorted|enumerate|zip|list|dict|str|int|float|sum|min|max|abs|round|type|input|set|tuple|isinstance|map|filter|any|all|reversed|divmod)$/;
+const TOK = /(#.*$)|((?:[fFrRbB]{1,2})?(?:"(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\])*'?))|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)/g;
+function highlightLine(line) {
+  const frag = document.createDocumentFragment(); let last = 0, m;
+  TOK.lastIndex = 0;
+  while ((m = TOK.exec(line))) {
+    if (m.index > last) frag.append(line.slice(last, m.index));
+    let cls = null;
+    if (m[1]) cls = "c"; else if (m[2]) cls = "s"; else if (m[3]) cls = "n";
+    else if (m[4]) cls = KW.test(m[4]) ? "k" : FN.test(m[4]) ? "f" : null;
+    frag.append(cls ? h("span", { class: cls, text: m[0] }) : m[0]);
+    last = m.index + m[0].length;
+  }
+  if (last < line.length) frag.append(line.slice(last));
+  return frag;
+}
+function codeBoard(code, opts = {}) {
+  const lines = String(code).split("\n");
+  const board = h("div", { class: "board" + (opts.pickable ? " pickable" : ""), role: opts.pickable ? "listbox" : null, "aria-label": opts.label || "コード" });
+  lines.forEach((line, i) => {
+    const n = i + 1;
+    const el = h("div", { class: "ln", "data-n": n, role: opts.pickable ? "option" : null, tabindex: opts.pickable ? "0" : null },
+      h("span", { class: "no", text: n }), h("span", { class: "src" }, highlightLine(line)));
+    if (opts.changed && opts.changed.has(n)) el.classList.add("chg");
+    if (opts.pickable) {
+      const pick = () => opts.onPick(n, el);
+      el.addEventListener("click", pick);
+      el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+    }
+    board.append(el);
+  });
+  return board;
+}
+
+// ---------- Python の実行（Pyodide を Worker で動かす） ----------
+const Py = { status: "wait", worker: null, ready: null, pending: new Map(), seq: 0 };
+function setRuntime(status, text) {
+  Py.status = status;
+  document.getElementById("rt").dataset.s = status;
+  document.getElementById("rt-text").textContent = text;
+}
+function startWorker() {
+  try { Py.worker?.terminate(); } catch {}
+  const w = new Worker("py-worker.js");
+  Py.worker = w;
+  w.onmessage = (e) => {
+    const m = e.data;
+    if (m.type === "status") { setRuntime("wait", m.text); return; }
+    if (m.type === "started") { Py.onStarted?.(); return; }
+    const p = Py.pending.get(m.id);
+    if (p) { Py.pending.delete(m.id); p(m); }
+  };
+  w.onerror = () => setRuntime("ng", "Python を動かせません");
+  Py.ready = send({ type: "ping" }, 90000).then((r) => {
+    const ok = !r.fatal;
+    setRuntime(ok ? "ok" : "ng", ok ? "Python 実行OK" : "Python を動かせません");
+    return ok;
+  });
+  return Py.ready;
+}
+function send(msg, timeout) {
+  const id = ++Py.seq;
+  return new Promise((resolve) => {
+    const timer = timeout ? setTimeout(() => { Py.pending.delete(id); resolve({ fatal: "timeout" }); }, timeout) : null;
+    Py.pending.set(id, (r) => { clearTimeout(timer); resolve(r); });
+    Py.worker.postMessage({ ...msg, id }, msg.data ? [msg.data] : []);
+  });
+}
+async function runPython(src) {
+  await Py.ready;
+  if (Py.status === "ng") return { out: "", error: "Python を読み込めませんでした。通信を確かめて、ページを開き直してください。", unavailable: true };
+  let timedOut = false, timer = null;
+  // ライブラリの読み込みが終わって、コードを動かし始めてから時間を計る
+  Py.onStarted = () => { setRuntime("wait", "実行中"); timer = setTimeout(stop, RUN_TIMEOUT); };
+  const stop = () => {
+    timedOut = true;
+    for (const [, r] of Py.pending) r({ out: "", error: "止めました" });
+    Py.pending.clear();
+    setRuntime("wait", "Python を準備し直し中");
+    startWorker();
+  };
+  const r = await send({ type: "run", src });
+  clearTimeout(timer);
+  Py.onStarted = null;
+  if (timedOut) return { out: "", error: `${RUN_TIMEOUT / 1000}秒たっても終わらないので止めました。ループの条件がずっと成り立ったままになっていないか確かめてみよう。` };
+  setRuntime("ok", "Python 実行OK");
+  if (r.fatal) return { out: "", error: r.fatal };
+  return r;
+}
+function outBox(r, title = "実行結果") {
+  const box = h("div", { class: "out", role: "status" }, h("span", { class: "hd", text: title }));
+  if (r.out) box.append(r.out.replace(/\n$/, ""));
+  if (r.error) {
+    if (r.out) box.append("\n");
+    box.append(h("span", { class: "err", text: r.error + (r.line ? `（${r.line}行目）` : "") }));
+  }
+  if (r.images?.length) {
+    const imgs = h("div", { class: "imgs" });
+    for (const im of r.images) {
+      const c = h("canvas", { width: im.w, height: im.h, "aria-label": `画像 ${im.title} ${im.w}×${im.h}` });
+      c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(im.data), im.w, im.h), 0, 0);
+      const scale = Math.max(1, Math.floor(160 / Math.max(im.w, im.h)));
+      c.style.width = Math.min(im.w * scale, 560) + "px";
+      imgs.append(h("figure", {}, c, h("figcaption", { text: `${im.title ? im.title + "  " : ""}${im.w}×${im.h}` })));
+    }
+    box.append(imgs);
+  }
+  if (!r.out && !r.error && !r.images?.length) box.append(h("span", { class: "hd", text: "（何も表示されなかった）" }));
+  return box;
+}
+
+// ---------- データ（問題は problems.json、進み具合はこの端末に保存） ----------
+async function initData() {
+  try { S.progress = JSON.parse(ls.get("drill-progress") || "{}"); } catch { S.progress = {}; }
+  S.newGroup = ls.get("drill-new-group") || "all";
+  try {
+    const res = await fetch("problems.json", { cache: "no-cache" });
+    S.problems = (await res.json()).sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+    S.byId = Object.fromEntries(S.problems.map((p) => [p.id, p]));
+    S.loaded = true;
+  } catch { S.loadFailed = true; }
+  render();
+}
+async function record(pid, correct) {
+  const prev = S.progress[pid] || { box: 0, right: 0, wrong: 0, first: Date.now() };
+  const box = correct ? Math.min((prev.seen ? prev.box : 0) + 1, INTERVALS.length - 1) : 0;
+  const next = { box, seen: true, right: (prev.right || 0) + (correct ? 1 : 0), wrong: (prev.wrong || 0) + (correct ? 0 : 1),
+    first: prev.first || Date.now(), last: Date.now(), due: startOfToday() + INTERVALS[box] * DAY, lastOk: !!correct };
+  S.progress = { ...S.progress, [pid]: next };
+  ls.set("drill-progress", JSON.stringify(S.progress));
+  return next;
+}
+
+// ---------- 今日の問題を選ぶ ----------
+function stateOf(p) {
+  const g = S.progress[p.id];
+  if (!g || !g.seen) return "new";
+  if (g.due <= Date.now()) return "due";
+  return g.box >= MASTERED ? "done" : "learn";
+}
+function todayQueue() {
+  const due = S.problems.filter((p) => stateOf(p) === "due").sort((a, b) => S.progress[a.id].due - S.progress[b.id].due);
+  const t0 = startOfToday();
+  const newToday = S.problems.filter((p) => S.progress[p.id]?.first >= t0).length;
+  const room = Math.max(0, NEW_PER_DAY - newToday);
+  const fresh = S.problems.filter((p) => stateOf(p) === "new" && (S.newGroup === "all" || p.group === S.newGroup));
+  // 種類が偏らないよう、出力予想・バグ探し・書いて実行を順番に混ぜる
+  const byKind = { predict: [], bug: [], edit: [] };
+  for (const p of fresh) (byKind[p.kind] || byKind.predict).push(p);
+  const mixed = [];
+  while (mixed.length < room && (byKind.predict.length || byKind.bug.length || byKind.edit.length)) {
+    for (const k of ["predict", "predict", "bug", "edit"]) if (byKind[k].length && mixed.length < room) mixed.push(byKind[k].shift());
+  }
+  return { due, fresh: mixed };
+}
+
+// ---------- 画面 ----------
+function groupPicker() {
+  const seg = h("div", { class: "seg", role: "group", "aria-label": "新しい問題の範囲" });
+  for (const g of ["all", ...GROUPS]) {
+    seg.append(h("button", { "aria-pressed": String(S.newGroup === g), onclick: () => { S.newGroup = g; ls.set("drill-new-group", g); render(); } }, g === "all" ? "すべて" : g));
+  }
+  return h("div", { class: "qa", style: "gap:6px" }, h("span", { class: "small muted", text: "新しい問題の範囲（復習はすべての範囲から出ます）" }), seg);
+}
+function setView(v) {
+  S.view = v;
+  const active = v === "session" ? (S.session?.from || "today") : v;
+  document.querySelectorAll(".tab").forEach((t) => (t.dataset.view === active ? t.setAttribute("aria-current", "page") : t.removeAttribute("aria-current")));
+  render();
+  window.scrollTo({ top: 0 });
+}
+document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => { S.session = null; setView(t.dataset.view); }));
+
+function render() {
+  $main.replaceChildren();
+  if (S.view === "free") return renderFree();
+  if (!S.problems.length) return renderEmpty();
+  if (S.view === "session" && S.session) return renderSession();
+  if (S.view === "list") return renderList();
+  renderToday();
+}
+function renderEmpty() {
+  const msg = S.loadFailed
+    ? "問題を読み込めませんでした。通信の状態を確かめて、ページを開き直してください。"
+    : "問題を読み込んでいます…";
+  $main.append(h("section", { class: "panel" }, h("p", { class: "label", text: "今日の練習" }), h("p", { class: "muted", text: msg }),
+    h("p", { class: "small muted", text: "問題が出ないあいだも「自由に書く」で Python を動かせます。" })));
+}
+
+function renderToday() {
+  const { due, fresh } = todayQueue();
+  const total = due.length + fresh.length;
+  const counts = { new: 0, learn: 0, done: 0, due: 0 };
+  for (const p of S.problems) counts[stateOf(p)]++;
+  const startBtn = h("button", { class: "btn primary wide", disabled: total === 0, onclick: () => startSession([...due, ...fresh].map((p) => p.id), "today") },
+    total ? `${total}問を始める` : "今日の分はおしまい");
+  const upcoming = S.problems.filter((p) => S.progress[p.id]?.seen && S.progress[p.id].due > Date.now()).sort((a, b) => S.progress[a.id].due - S.progress[b.id].due)[0];
+  $main.append(h("section", { class: "panel" },
+    h("p", { class: "label", text: "今日の練習" }),
+    h("div", { class: "today-num" }, h("strong", { text: total }), h("span", { class: "muted", text: "問" })),
+    h("div", { class: "split" },
+      h("div", { class: "stat" }, h("span", { class: "small muted", text: "復習" }), h("b", { text: due.length })),
+      h("div", { class: "stat" }, h("span", { class: "small muted", text: "新しい問題" }), h("b", { text: fresh.length }))),
+    groupPicker(),
+    startBtn,
+    total === 0 && upcoming ? h("p", { class: "small muted", text: `次の復習は${dueLabel(S.progress[upcoming.id].due)}。それまでは「問題一覧」から好きな問題を解けます。` }) : null));
+
+  // 分野ごとの進み具合
+  const topics = {};
+  for (const p of S.problems) { const t = (topics[p.group + "・" + p.topic] ||= { all: 0, done: 0, learn: 0 }); t.all++; const s = stateOf(p); if (s === "done") t.done++; else if (s !== "new") t.learn++; }
+  const tlist = h("div", { class: "topics" });
+  for (const [name, t] of Object.entries(topics)) {
+    tlist.append(h("div", { class: "topic" }, h("span", { text: name }), h("span", { class: "small muted", text: `${t.done} / ${t.all}` }),
+      h("div", { class: "bar", "aria-hidden": "true" }, h("span", { class: "m", style: `width:${(t.done / t.all) * 100}%` }), h("span", { class: "l", style: `width:${(t.learn / t.all) * 100}%` }))));
+  }
+  $main.append(h("section", { class: "panel" },
+    h("div", { class: "qhead" }, h("h2", { text: "分野ごとの進み具合" })),
+    h("div", { class: "legend" }, h("span", {}, h("i", { style: "background:var(--good)" }), "覚えた"), h("span", {}, h("i", { style: "background:var(--accent);opacity:.55" }), "復習中"),
+      h("span", { text: `全${S.problems.length}問・覚えた ${counts.done}問` })),
+    tlist,
+    h("p", { class: "small muted", text: "正解すると、次に出るまでの間が 1日 → 3日 → 7日 → 16日 → 35日 と伸びます。間違えると翌日にもう一度出ます。" })));
+}
+
+function renderList() {
+  const gseg = h("div", { class: "seg", role: "group", "aria-label": "分野で絞る" });
+  for (const g of ["all", ...GROUPS]) {
+    gseg.append(h("button", { "aria-pressed": String(S.listGroup === g), onclick: () => { S.listGroup = g; render(); } }, g === "all" ? "すべての分野" : g));
+  }
+  const seg = h("div", { class: "seg", role: "group", "aria-label": "種類で絞る" });
+  for (const [k, label] of [["all", "すべての種類"], ["predict", KIND.predict], ["bug", KIND.bug], ["edit", KIND.edit]]) {
+    seg.append(h("button", { "aria-pressed": String(S.listKind === k), onclick: () => { S.listKind = k; render(); } }, label));
+  }
+  const list = h("div", { class: "list" });
+  const ST = { new: ["未着手", ""], learn: ["復習中", "learn"], done: ["覚えた", "done"], due: ["今日復習", "due"] };
+  for (const p of S.problems.filter((p) => (S.listKind === "all" || p.kind === S.listKind) && (S.listGroup === "all" || p.group === S.listGroup))) {
+    const s = stateOf(p); const g = S.progress[p.id];
+    list.append(h("button", { class: "item", onclick: () => startSession([p.id], "list") },
+      h("span", { class: "t", text: p.title }),
+      h("span", { class: "sub", text: `${p.group}・${KIND[p.kind]}・${p.topic}` + (g?.seen && s !== "due" ? `・次は${dueLabel(g.due)}` : "") }),
+      h("span", { class: "st " + ST[s][1], text: ST[s][0] })));
+  }
+  $main.append(h("section", { class: "panel" }, h("h1", { text: "問題一覧" }), h("p", { class: "small muted", text: "ここから解いた結果も、復習の予定に反映されます。" }), gseg, seg), list);
+}
+
+// ---------- 1問ずつ解く ----------
+function startSession(ids, from) {
+  S.session = { ids, i: 0, results: [], from };
+  setView("session");
+}
+function renderSession() {
+  const ss = S.session;
+  if (ss.i >= ss.ids.length) return renderSummary();
+  const p = S.byId[ss.ids[ss.i]];
+  if (!p) { ss.i++; return renderSession(); }
+  const wrap = h("section", { class: "panel" });
+  if (ss.ids.length > 1) wrap.append(h("div", { class: "progress", "aria-label": `${ss.i + 1}問目 / ${ss.ids.length}問` }, h("span", { style: `width:${(ss.i / ss.ids.length) * 100}%` })));
+  wrap.append(h("div", { class: "qhead" },
+    h("span", { class: "chip kind-" + p.kind, text: KIND[p.kind] }), h("span", { class: "chip plain", text: p.group + "・" + p.topic }),
+    ss.ids.length > 1 ? h("span", { class: "small muted", text: `${ss.i + 1} / ${ss.ids.length}` }) : null));
+  wrap.append(h("h1", { text: p.title }));
+  const done = async (correct) => {
+    if (ss.answered) return; ss.answered = true;
+    const g = await record(p.id, correct);
+    ss.results.push({ id: p.id, correct });
+    return g;
+  };
+  ss.answered = false;
+  const next = () => { ss.i++; render(); window.scrollTo({ top: 0 }); };
+  if (p.kind === "predict") renderPredict(wrap, p, done, next);
+  else if (p.kind === "bug") renderBug(wrap, p, done, next);
+  else renderEdit(wrap, p, done, next);
+  $main.append(wrap);
+}
+function verdictBox(correct, g, explain) {
+  return h("div", { class: "verdict " + (correct ? "ok" : "ng") },
+    h("h3", { text: correct ? "正解" : "不正解" }),
+    h("p", { text: explain }),
+    g ? h("p", { class: "next", text: `次にこの問題が出るのは${dueLabel(g.due)}` }) : null);
+}
+function nextButton(next) {
+  const last = S.session.i + 1 >= S.session.ids.length;
+  return h("button", { class: "btn primary wide", onclick: next }, last ? (S.session.ids.length > 1 ? "結果を見る" : "一覧に戻る") : "次の問題へ");
+}
+
+function renderPredict(wrap, p, done, next) {
+  wrap.append(h("p", { class: "prompt-text", text: p.prompt }), codeBoard(p.code));
+  const order = shuffleSeeded(p.choices.map((c, i) => i), p.id + (S.progress[p.id]?.right || 0) + (S.progress[p.id]?.wrong || 0));
+  const box = h("div", { class: "choices" });
+  const after = h("div", { class: "qa", style: "gap:12px" });
+  const btns = order.map((ci, pos) => {
+    const b = h("button", { class: "choice", onclick: async () => {
+      btns.forEach((x) => (x.disabled = true));
+      const ok = ci === p.answer;
+      b.classList.add(ok ? "right" : "wrong");
+      btns[order.indexOf(p.answer)].classList.add("right");
+      const g = await done(ok);
+      const runBtn = h("button", { class: "btn", onclick: async () => { runBtn.disabled = true; const r = await runPython(p.code); runBtn.replaceWith(outBox(r.unavailable ? { out: p.output ?? "" } : r, r.unavailable ? "保存してある実行結果" : "実行結果")); } }, "実行して確かめる");
+      after.append(verdictBox(ok, g, p.explain), runBtn, askBox(p, () => `選んだ答え: ${p.choices[ci]}`), nextButton(next));
+    } }, h("span", { class: "mark", text: "ABCD"[pos] }), h("span", { text: p.choices[ci] }));
+    return b;
+  });
+  box.append(...btns);
+  wrap.append(box, after);
+}
+
+function renderBug(wrap, p, done, next) {
+  wrap.append(h("p", { class: "prompt-text", text: p.prompt }));
+  let picked = null;
+  const confirm = h("button", { class: "btn primary wide", disabled: true }, "行をタップして選ぶ");
+  const board = codeBoard(p.code, { pickable: true, label: "おかしい行を選ぶ", onPick: (n, el) => {
+    if (S.session.answered) return;
+    board.querySelectorAll(".ln").forEach((x) => x.classList.remove("sel"));
+    el.classList.add("sel"); picked = n;
+    confirm.disabled = false; confirm.textContent = `${n}行目に決める`;
+  } });
+  const after = h("div", { class: "qa", style: "gap:12px" });
+  const runRow = h("div", { class: "row" });
+  const outs = h("div", { class: "qa" });
+  const showRun = (label, code, saved) => h("button", { class: "btn", onclick: async (e) => {
+    e.currentTarget.disabled = true;
+    const r = await runPython(code);
+    outs.append(outBox(r.unavailable ? { out: saved } : r, label));
+  } }, label + "を実行");
+  wrap.append(h("p", { class: "small muted", text: "実行したときの結果:" }), outBox({ out: p.output, error: "" }, "いまの出力"), board, confirm, after);
+  confirm.addEventListener("click", async () => {
+    if (!picked || S.session.answered) return;
+    confirm.remove();
+    const ok = p.answer.includes(picked);
+    board.classList.remove("pickable");
+    board.querySelectorAll(".ln").forEach((x) => {
+      const n = Number(x.dataset.n);
+      if (p.answer.includes(n)) x.classList.add("hit"); else if (n === picked) x.classList.add("miss");
+      x.classList.remove("sel"); x.removeAttribute("tabindex");
+    });
+    const g = await done(ok);
+    const a = p.code.split("\n"), b = p.fixed.split("\n");
+    const orig = new Set(a);
+    const changed = new Set(b.map((l, i) => (orig.has(l) ? 0 : i + 1)).filter(Boolean));
+    runRow.append(showRun("元のコード", p.code, p.output), showRun("直したコード", p.fixed, p.fixedOutput));
+    after.append(verdictBox(ok, g, p.explain + (p.answer.length > 1 ? `（${p.answer.join("行目・")}行目のどれでも正解）` : `（正解は${p.answer[0]}行目）`)),
+      h("p", { class: "label", text: "直したコード（左の線が変えた行）" }), codeBoard(p.fixed, { changed }), runRow, outs,
+      askBox(p, () => `選んだ行: ${picked}行目`), nextButton(next));
+  });
+}
+
+// エディタ（記号キーと自動インデントつき）
+function editor(initial, onChange, id) {
+  const ta = h("textarea", { spellcheck: "false", autocapitalize: "off", autocomplete: "off", autocorrect: "off", "aria-label": "Python のコード", id: "ed-" + id });
+  ta.value = initial;
+  const insert = (text, back = 0) => {
+    const s = ta.selectionStart, e = ta.selectionEnd;
+    ta.setRangeText(text, s, e, "end");
+    if (back) ta.selectionStart = ta.selectionEnd = ta.selectionEnd - back;
+    onChange?.(ta.value);
+  };
+  const newline = () => {
+    const before = ta.value.slice(0, ta.selectionStart);
+    const cur = before.slice(before.lastIndexOf("\n") + 1);
+    let ind = cur.match(/^ */)[0];
+    if (/:\s*(#.*)?$/.test(cur)) ind += "    ";
+    insert("\n" + ind);
+  };
+  ta.addEventListener("beforeinput", (e) => { if (e.inputType === "insertLineBreak" || (e.inputType === "insertText" && e.data === "\n")) { e.preventDefault(); newline(); } });
+  ta.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.isComposing && !e.shiftKey) { e.preventDefault(); newline(); }
+    else if (e.key === "Tab") { e.preventDefault(); insert("    "); }
+  });
+  ta.addEventListener("input", () => onChange?.(ta.value));
+  const keys = h("div", { class: "keys", "aria-label": "記号の入力" });
+  const K = [["⇥", "    ", 0, "インデント"], ["⌫⇤", null, 0, "インデントを戻す"], ["(", "()", 1], ["[", "[]", 1], ["{", "{}", 1], [":", ":"], ["\"", "\"\"", 1], ["'", "''", 1],
+    ["=", " = "], ["==", " == "], ["+", " + "], ["-", " - "], ["*", " * "], ["/", " / "], ["%", " % "], ["<", " < "], [">", " > "], [",", ", "], [".", "."], ["_", "_"], ["#", "# "], ["f\"\"", "f\"\"", 1]];
+  for (const [label, text, back, aria] of K) {
+    const b = h("button", { type: "button", class: label.length > 2 ? "wide" : null, "aria-label": aria || label, text: label });
+    b.addEventListener("pointerdown", (e) => e.preventDefault());
+    b.addEventListener("click", () => {
+      ta.focus();
+      if (text === null) {
+        const s = ta.selectionStart; const ls0 = ta.value.lastIndexOf("\n", s - 1) + 1;
+        const lead = ta.value.slice(ls0).match(/^ {1,4}/);
+        if (lead) { ta.setRangeText("", ls0, ls0 + lead[0].length, "preserve"); ta.selectionStart = ta.selectionEnd = Math.max(ls0, s - lead[0].length); onChange?.(ta.value); }
+      } else insert(text, back || 0);
+    });
+    keys.append(b);
+  }
+  return { el: h("div", { class: "editor" }, ta, keys), ta };
+}
+
+function renderEdit(wrap, p, done, next) {
+  const key = "draft:" + p.id;
+  const ed = editor(ls.get(key) ?? p.code, (v) => ls.set(key, v), p.id);
+  let revealed = false;
+  const outs = h("div", { class: "qa" });
+  const after = h("div", { class: "qa", style: "gap:12px" });
+  const runBtn = h("button", { class: "btn primary" }, "実行");
+  const showBtn = h("button", { class: "btn" }, "解答例を見る");
+  const resetBtn = h("button", { class: "btn", onclick: () => { ed.ta.value = p.code; ls.set(key, p.code); } }, "最初に戻す");
+  const finish = async (ok) => {
+    runBtn.disabled = true; showBtn.disabled = true;
+    const g = await done(ok);
+    after.append(verdictBox(ok, g, ok ? p.explain : "解答例と見比べてみよう。" + p.explain),
+      h("p", { class: "label", text: "解答例" }), codeBoard(p.fixed), nextButton(next));
+  };
+  runBtn.addEventListener("click", async () => {
+    runBtn.disabled = true; runBtn.textContent = "実行中…";
+    const r = await runPython(ed.ta.value);
+    runBtn.textContent = "実行"; runBtn.disabled = false;
+    outs.replaceChildren(outBox(r));
+    if (r.unavailable) return;
+    if (!r.error && normOut(r.out) === normOut(p.expected)) {
+      outs.append(h("p", { class: "small", style: "color:var(--good);font-weight:700", text: "期待どおりの出力になった" }));
+      if (!S.session.answered) finish(!revealed);
+    } else if (!r.error) {
+      outs.append(h("p", { class: "small muted", text: "まだ期待した出力と違う。1文字ずつ見比べてみよう（空白や記号も比べます）。" }));
+    }
+  });
+  showBtn.addEventListener("click", () => { revealed = true; if (!S.session.answered) finish(false); });
+  wrap.append(h("p", { class: "prompt-text", text: p.prompt }),
+    h("div", { class: "out expect" }, h("span", { class: "hd", text: "こう表示されれば正解" }), p.expected),
+    ed.el, h("div", { class: "row" }, runBtn, resetBtn, showBtn), outs,
+    askBox(p, () => `いま書いているコード:\n${ed.ta.value}`, true), after);
+}
+
+function renderSummary() {
+  const r = S.session.results;
+  if (S.session.ids.length === 1) { const from = S.session.from; S.session = null; setView(from || "list"); return; }
+  const ok = r.filter((x) => x.correct).length;
+  const list = h("div", { class: "list" });
+  for (const x of r) { const p = S.byId[x.id]; if (!p) continue;
+    list.append(h("button", { class: "item", onclick: () => startSession([p.id], "list") }, h("span", { class: "t", text: p.title }),
+      h("span", { class: "sub", text: KIND[p.kind] + "・次は" + dueLabel(S.progress[p.id]?.due) }), h("span", { class: "st " + (x.correct ? "done" : "due"), text: x.correct ? "正解" : "不正解" }))); }
+  $main.append(h("section", { class: "panel" }, h("p", { class: "label", text: "今日の結果" }),
+    h("div", { class: "today-num" }, h("strong", { text: ok }), h("span", { class: "muted", text: `/ ${r.length}問 正解` })),
+    h("p", { class: "muted", text: ok === r.length ? "全問正解。間違えた問題はなかったので、次の復習は数日後です。" : "間違えた問題は明日もう一度出ます。解説を読んだら「自由に書く」で少し書き換えて試すと、理解が定着しやすい。" }),
+    h("button", { class: "btn primary wide", onclick: () => { S.session = null; setView("today"); } }, "今日の画面に戻る")), list);
+}
+
+// ---------- Claude に聞く（質問文をコピーして Claude アプリに貼る） ----------
+function askBox(p, context, hintMode = false) {
+  const area = h("textarea", { id: "ask-" + p.id, placeholder: hintMode ? "例: どこから手をつければいい？" : "例: なぜ b を変えると a も変わるの？" });
+  const note = h("p", { class: "small muted", role: "status" });
+  const build = () => [
+    hintMode ? "Python の練習問題で行き詰まっています。答えのコードは丸ごと書かず、次に考えることをヒントとして教えてください。"
+      : "Python の練習問題について質問です。結論から、短く具体的に教えてください。最後に理解を確かめる問いを1つください。",
+    "", `問題（${p.group || ""}・${KIND[p.kind]}）: ${p.title}`, p.prompt, p.code ? ["", "コード:", "```python", p.code, "```"].join("\n") : null,
+    p.expected ? "\n期待する出力:\n" + p.expected : "", context(), "", "質問: " + (area.value.trim() || (hintMode ? "ヒントをください。" : "解説の意味をもっと詳しく知りたい。")),
+  ].filter((x) => x !== null).join("\n");
+  const copy = h("button", { class: "btn", onclick: async () => {
+    const text = build();
+    try { await navigator.clipboard.writeText(text); note.textContent = "コピーしました。Claude アプリに貼り付けて送ってください。"; }
+    catch { area.value = text; area.select(); note.textContent = "コピーできなかったので、上の欄に質問文を入れました。全部選んでコピーしてください。"; }
+  } }, "質問文をコピー");
+  return h("details", { class: "ask" }, h("summary", { text: hintMode ? "行き詰まったら Claude に聞く" : "もっと詳しく Claude に聞く" }),
+    h("div", { class: "qa", style: "gap:8px;margin-top:8px" }, h("p", { class: "small muted", text: "問題とコードを入れた質問文を作ります。Claude アプリに貼り付けて聞いてください。" }), area, h("div", { class: "row" }, copy), note));
+}
+
+// ---------- 自由に書く ----------
+function renderFree() {
+  const start = ls.get("draft:free") ?? '# ここに自由に書いて「実行」を押す\n# sample.png という画像を最初から読み込めます\nimport cv2\nimg = cv2.imread("sample.png")\nprint(img.shape)\ncv2.imshow("sample", img)\n';
+  const ed = editor(start, (v) => ls.set("draft:free", v), "free");
+  const outs = h("div", { class: "qa" });
+  const runBtn = h("button", { class: "btn primary", onclick: async () => {
+    runBtn.disabled = true; runBtn.textContent = "実行中…";
+    outs.replaceChildren(outBox(await runPython(ed.ta.value)));
+    runBtn.disabled = false; runBtn.textContent = "実行";
+  } }, "実行");
+  const panel = h("section", { class: "panel" }, h("h1", { text: "自由に書く" }),
+    h("p", { class: "small muted", text: "解説を読んで気になったことを、少し書き換えて試す場所です。書いたものはこの端末に残ります。input() は使えません。画像は cv2.imshow() か show() で表示できます。" }),
+    ed.el, h("div", { class: "row" }, runBtn), fileRow(), outs);
+  panel.append(askBox({ id: "free", kind: "edit", group: "自由練習", title: "自由に書いたコード", prompt: "", code: "", explain: "" }, () => `\n本人が書いているコード:\n${ed.ta.value}\n\n最後の実行結果:\n${outs.textContent}`));
+  $main.append(panel);
+}
+
+function fileRow() {
+  const note = h("span", { class: "muted", role: "status" });
+  const input = h("input", { type: "file", id: "upload", accept: "image/*,.csv,.txt", onchange: async () => {
+    const f = input.files[0];
+    if (!f) return;
+    note.textContent = "読み込み中…";
+    const name = f.name.replace(/[^\w.\-]/g, "_");
+    await Py.ready;
+    await send({ type: "file", name, data: await f.arrayBuffer() });
+    note.textContent = `cv2.imread("${name}") や pd.read_csv("${name}") で使えます`;
+  } });
+  return h("div", { class: "file-row" }, h("label", { for: "upload", text: "自分の画像や CSV を使う:" }), input, note);
+}
+
+// ---------- 起動 ----------
+render();
+startWorker();
+initData();
+</script>
+</body>
+</html>
