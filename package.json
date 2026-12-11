@@ -3,10 +3,11 @@
   "private": true,
   "description": "wataaass の制作記録（ポートフォリオサイト）",
   "scripts": {
-    "lint": "html-validate \"*.html\" \"works/*.html\"",
+    "lint": "html-validate \"*.html\" \"works/*.html\" \"drill/*.html\"",
     "links": "node scripts/check-links.mjs",
     "check": "npm run lint && npm run links",
-    "serve": "node scripts/serve.mjs"
+    "serve": "node scripts/serve.mjs",
+    "drill:check": "python3 scripts/drill/problems.py && node scripts/drill/check.mjs"
   },
   "devDependencies": {
     "html-validate": "^11.16.1"
